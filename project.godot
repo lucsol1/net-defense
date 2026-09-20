@@ -29,6 +29,8 @@ NetworkManager="*uid://blf0ip52mbdr1"
 window/size/viewport_width=1920
 window/size/viewport_height=1080
 window/size/mode=3
+stretch_mode="viewport"
+stretch_aspect="keep"
 
 [rendering]
 

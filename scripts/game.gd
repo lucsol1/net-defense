@@ -16,7 +16,14 @@ func _ready() -> void:
 	turn_label = Label.new()
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_label.size = Vector2(500, 60)
-	turn_label.position = Vector2(960 - 250, 20)
+	# Anchor full width and center horizontally
+	turn_label.anchor_left = 0
+	turn_label.anchor_right = 1
+	turn_label.offset_left = 0
+	turn_label.offset_right = 0
+	turn_label.offset_top = 20
+	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	turn_label.add_theme_font_size_override("font_size", 34)
 	add_child(turn_label)
 
@@ -24,7 +31,12 @@ func _ready() -> void:
 	var help_btn = Button.new()
 	help_btn.text = "❓ Ajuda"
 	help_btn.add_theme_font_size_override("font_size", 18)
-	help_btn.position = Vector2(16, 16)
+	help_btn.anchor_left = 1
+	help_btn.anchor_top = 0
+	help_btn.anchor_right = 1
+	help_btn.anchor_bottom = 0
+	help_btn.offset_left = -136.0
+	help_btn.offset_top = 16.0
 	help_btn.size = Vector2(120, 44)
 	help_btn.z_index = 50
 	help_btn.pressed.connect(func():

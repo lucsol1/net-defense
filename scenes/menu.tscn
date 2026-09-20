@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://btcd02ux1lvgx"]
+[gd_scene format=3 uid="uid://btcd02ux1lvgx"]
 
 [ext_resource type="Script" uid="uid://c8xj2ol1knx5k" path="res://scripts/menu.gd" id="1_vjb58"]
 [ext_resource type="Texture2D" uid="uid://bbc4fh7c7ykkm" path="res://assets/background.png" id="1_yqeox"]
@@ -7,7 +7,7 @@
 
 [sub_resource type="Theme" id="Theme_vjb58"]
 
-[node name="menu" type="Control"]
+[node name="menu" type="Control" unique_id=639438176]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,7 +16,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_vjb58")
 
-[node name="principal" type="ColorRect" parent="."]
+[node name="principal" type="ColorRect" parent="." unique_id=1089757452]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -24,7 +24,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="background" type="TextureRect" parent="."]
+[node name="background" type="TextureRect" parent="." unique_id=744341317]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -35,7 +35,7 @@ texture = ExtResource("1_yqeox")
 expand_mode = 3
 stretch_mode = 6
 
-[node name="buttons" type="VBoxContainer" parent="."]
+[node name="buttons" type="VBoxContainer" parent="." unique_id=1756402264]
 layout_mode = 1
 anchors_preset = 14
 anchor_top = 0.5
@@ -49,7 +49,7 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = SubResource("Theme_yqeox")
 
-[node name="search_game" type="Button" parent="buttons"]
+[node name="search_game" type="Button" parent="buttons" unique_id=418905315]
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
@@ -57,31 +57,31 @@ theme = SubResource("Theme_vjb58")
 theme_override_font_sizes/font_size = 26
 text = "Iniciar Partida"
 
-[node name="view_cards" type="Button" parent="buttons"]
+[node name="view_cards" type="Button" parent="buttons" unique_id=209864289]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 26
 text = "Cartas"
 
-[node name="credits" type="Button" parent="buttons"]
+[node name="credits" type="Button" parent="buttons" unique_id=2038331451]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 26
 text = "Creditos"
 
-[node name="help" type="Button" parent="buttons"]
+[node name="help" type="Button" parent="buttons" unique_id=1557417374]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 26
 text = "❓ Como Jogar"
 
-[node name="exiit" type="Button" parent="buttons"]
+[node name="exiit" type="Button" parent="buttons" unique_id=650556311]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 26
 text = "Sair"
 
-[node name="TextureRect" type="TextureRect" parent="."]
+[node name="TextureRect" type="TextureRect" parent="." unique_id=1703174636]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
@@ -91,7 +91,7 @@ offset_right = 575.5
 offset_bottom = 98.0
 grow_horizontal = 2
 
-[node name="Label" type="Label" parent="TextureRect"]
+[node name="Label" type="Label" parent="TextureRect" unique_id=327222254]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
