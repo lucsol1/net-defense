@@ -1,232 +1,87 @@
 extends Control
 
-# Conteúdo das páginas do guia
+# Conteúdo das páginas do guia — parágrafos corridos quebrados automaticamente
+# pelo Label, alinhados à esquerda (justificar espaçava demais as palavras,
+# sobretudo em títulos e listas curtos), uma ideia por página.
 const PAGES := [
 	{
-		"title": "🎮  Como Jogar",
-		"content": """Objetivo: Reduza o HP do servidor inimigo a 0 antes que o seu chegue a zero.
+		"title": "🎯 Objetivo do jogo",
+		"content": """Reduza o HP do servidor inimigo a 0 antes que o seu chegue a 0. Você e o adversário controlam um servidor cada um.
 
-Cada jogador controla um Servidor com vida (HP), um Buffer de Pacotes e um Campo onde cartas com poderes especiais são invocadas.
+O QUE VOCÊ TEM
+❤️ HP — vida do servidor (começa em 1000).
+⚡ PP — a "moeda" para jogar cartas.
+📦 Buffer — fila de pacotes esperando processamento (máx. 10).
+🛡️ Firewall — escudo contra pacotes ruins.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-CONTROLES
-
-▶  Jogar carta no campo
-      Arraste a carta da mão para um slot no campo
-
-▶  Ver detalhes da carta
-      Clique com o botão DIREITO sobre ela
-
-▶  Ativar / Descartar carta no campo
-      Clique com o botão ESQUERDO na carta do campo
-      e escolha a ação no menu
-
-▶  Passar o turno
-      Botão "Passar Turno" no canto da tela"""
+RESUMO
+Os pacotes chegam ao servidor, são processados e geram PP. Com PP, você joga cartas e tenta derrubar o servidor inimigo."""
 	},
 	{
-		"title": "🔄  Fases do Turno",
-		"content": """Cada turno possui 3 fases automáticas:
+		"title": "🔄 Como é o seu turno",
+		"content": """1. CHEGAM OS PACOTES
+No começo do seu turno, 4 pacotes entram no seu Buffer.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+2. O SERVIDOR PROCESSA SOZINHO
+Os pacotes são processados automaticamente, em tempo real, inclusive durante o turno do adversário. Pacotes bons geram PP. Pacotes ruins causam dano ao HP, ou consomem 1 de Firewall.
 
-📦  1. FASE DE PACOTES
+3. GASTE SEUS PP
+Arraste uma carta da mão para o seu campo. Cada carta custa PP para entrar em jogo.
 
-No início do turno, 4 pacotes de rede são gerados aleatoriamente e entram no Buffer do jogador ativo.
+4. USE OS PODERES
+Clique em uma carta no campo para escolher "Ativar poder" (custa PP) ou "Descartar".
 
-Pacotes benignos geram PP quando processados.
-Pacotes maliciosos causam dano ao HP quando terminam.
+5. PASSE O TURNO
+Clique em "Passar Turno", no centro da tela, quando terminar suas ações.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-⚔️  2. FASE PRINCIPAL
-
-O jogador ativo pode:
-  • Invocar cartas do campo (custa PP)
-  • Ativar poderes de cartas no campo (custa PP)
-  • Descartar cartas do campo
-  • Esperar os pacotes do Buffer serem processados
-    em tempo real!
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-🔚  3. FASE DE FIM
-
-Ao clicar em "Passar Turno", o controle vai ao adversário.
-
-💡 DICA: Seus pacotes continuam sendo processados
-mesmo durante o turno do oponente!"""
+💡 Dica: clique com o botão direito numa carta para ver os detalhes dela. No modo local, a tela de transição esconde o jogo do próximo jogador."""
 	},
 	{
-		"title": "📦  Tipos de Pacotes",
-		"content": """Pacotes chegam ao seu servidor e ficam no Buffer até serem processados:
+		"title": "📦 Os pacotes",
+		"content": """Todo pacote fica no Buffer até terminar o processamento.
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BONS — dão PP
+DAT (DATA) — 1s → +1 PP.
+VOI (VOICE) — 2s → +2 PP.
+VID (VIDEO) — 3s → +3 PP.
 
-DAT  DATA
-      Benigno  •  Tempo: 1.0s  •  Gera +1 PP
+RUINS — causam dano
+MAL (MALWARE) — 4s → −10 HP.
+DDS (DDoS) — 8s → −20 HP.
 
-VID  VIDEO
-      Benigno  •  Tempo: 3.0s  •  Gera +3 PP
+FIREWALL
+Cada ponto de Firewall cancela 1 pacote ruim, sem causar dano.
 
-VOI  VOICE
-      Benigno  •  Tempo: 2.0s  •  Gera +2 PP
-
-MAL  ⚠ MALWARE
-      Malicioso  •  Tempo: 4.0s  •  Causa -10 HP
-
-DDS  ⚠ DDoS
-      Malicioso  •  Tempo: 8.0s  •  Causa -20 HP
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-CONGESTIONAMENTO
-
-Quando o Buffer está muito cheio, o processamento
-fica mais lento:
-
-  60–79% cheio  →  80% velocidade
-  80–99% cheio  →  60% velocidade
-  100% cheio    →  40% velocidade
-
-FIREWALL: Cada ponto absorve 1 pacote malicioso
-sem causar dano ao HP."""
+BUFFER CHEIO FICA LENTO
+Com 60–79% de ocupação, a velocidade cai para 80%. Com 80–99%, cai para 60%. Com 100%, cai para 40%."""
 	},
 	{
-		"title": "🃏  Cartas — Parte 1",
-		"content": """━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-⚡ BETA, O ACCESS POINT ARCANO
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+		"title": "🃏 As cartas",
+		"content": """Para uma carta entrar em jogo, você paga o custo de invocar. Para usar o efeito dela, paga o custo de ativar.
 
-Custo de Invocar:  1 PP
-Custo de Ativar:   1 PP
+⚡ BETA — Access Point
+Invocar 1 PP • Ativar 1 PP. Causa 2 de dano direto no HP do inimigo.
 
-Efeito:
-Causa 2 de dano direto ao HP do servidor inimigo.
+🔀 NEKROS — Switch
+Invocar 2 PP • Ativar 1 PP. Coloca 2 pacotes DATA no seu Buffer: geram PP rápido, mas ocupam espaço.
 
-Estratégia:
-Carta ofensiva básica. Ideal para pressionar
-o adversário constantemente ao longo da partida.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔀 NEKROS, O SWITCH PROFANO
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Custo de Invocar:  2 PP
-Custo de Ativar:   1 PP
-
-Efeito:
-Gera 2 pacotes DATA imediatamente no seu servidor.
-
-Estratégia:
-Acelera a geração de PP, mas enche o Buffer.
-Use quando o Buffer ainda tem espaço livre."""
-	},
-	{
-		"title": "🃏  Cartas — Parte 2",
-		"content": """━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🛡️ ORÁCULO DNS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Invocar 1 PP • Ativar 1 PP. Adiciona +2 de Firewall ao seu servidor.
 
-Custo de Invocar:  1 PP
-Custo de Ativar:   1 PP
-
-Efeito:
-Adiciona +2 de Firewall ao seu servidor.
-
-Estratégia:
-Defesa essencial contra ataques MALWARE e DDoS.
-Cada ponto de Firewall absorve um pacote malicioso
-sem causar dano ao HP.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-💀 RANSOMWARE ESPECTRAL
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Custo de Invocar:  2 PP
-Custo de Ativar:   2 PP
-
-Efeito:
-Remove 3 de PP do servidor inimigo.
-
-Estratégia:
-Carta de controle poderosa. Drena a capacidade
-do adversário de invocar cartas caras, travando
-sua estratégia."""
+💀 RANSOMWARE
+Invocar 2 PP • Ativar 2 PP. Remove 3 PP do servidor inimigo."""
 	},
 	{
-		"title": "🖥️  Atributos do Servidor",
-		"content": """━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+		"title": "💡 Dicas e multiplayer",
+		"content": """DICAS RÁPIDAS
+• Guarde Firewall para os pacotes ruins indicados pelo aviso.
+• Não deixe o Buffer encher, pois tudo fica mais lento.
+• Seus pacotes continuam processando durante o turno do inimigo, então você ganha PP mesmo enquanto aguarda.
+• Beta causa dano direto por apenas 1 PP, mantendo pressão constante.
+• Ransomware deixa o inimigo sem PP para as cartas caras.
 
-❤️  HP  (Pontos de Vida)
-      Vida do servidor. Ao chegar a 0, você perde.
-      Valor inicial: 1000
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-📦  BUFFER
-      Fila de pacotes sendo processados.
-      Capacidade máxima: 10 pacotes.
-      Buffer cheio = processamento mais lento.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-⚡  PP  (Processing Power)
-      Moeda do jogo. Usada para invocar e
-      ativar cartas. Gerada pelos pacotes
-      benignos quando processados.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-🔒  FIREWALL
-      Escudo contra ataques. Cada ponto de
-      Firewall absorve 1 pacote malicioso
-      sem dano ao HP.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-📊  PACOTES PROCESSADOS
-      Contador total de pacotes concluídos
-      com sucesso pelo seu servidor."""
-	},
-	{
-		"title": "🌐  Multiplayer",
-		"content": """━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-MESMA REDE LOCAL (Wi-Fi)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-1. O Host descobre seu IP local
-   (no terminal: hostname -I)
-
-2. Ambos clicam em:
-   Iniciar Partida → Multiplayer
-
-3. Host clica em Criar Sala
-
-4. Cliente digita o IP do Host
-   e clica em Conectar
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-PELA INTERNET (ZeroTier)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-1. Ambos criam conta em my.zerotier.com
-
-2. Host cria uma rede e compartilha
-   o Network ID
-
-3. Cliente entra na rede
-
-4. Conecte pelo IP virtual do ZeroTier
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-REGRAS DO MULTIPLAYER
-
-• Você vê apenas a sua própria mão
-• Cartas do adversário ficam viradas
-• O indicador no topo mostra o turno atual
-• Ações são validadas pelo servidor (Host)"""
+MULTIPLAYER (NA MESMA REDE)
+O Host clica em "Criar Sala" e descobre o próprio IP com o comando hostname -I no terminal. O Cliente digita o IP do Host e clica em "Conectar". Em redes diferentes, use uma VPN como o ZeroTier e conecte pelo IP virtual dela. Cada jogador vê somente a própria mão, e o Host valida todas as ações."""
 	},
 ]
 

@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://bw5usushxd4jd" path="res://assets/cards/back.png" id="2_6u4wf"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_djfn2"]
-size = Vector2(92, 152)
+size = Vector2(138, 228)
 
 [node name="Card" type="Node2D"]
 scale = Vector2(1.5, 1.5)

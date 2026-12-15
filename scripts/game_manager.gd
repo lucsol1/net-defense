@@ -47,12 +47,22 @@ var _game_over := false
 
 
 func _process(delta: float) -> void:
-	if network_mode and not multiplayer.is_server():
-		return
+	if network_mode:
+		# Peer inativo (desconexão): is_server()/get_unique_id() geram erro
+		# a cada frame nesse estado, então checa o status antes de qualquer uso.
+		var mp_peer := multiplayer.multiplayer_peer
+		if mp_peer == null or mp_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
+			return
+		if not multiplayer.is_server():
+			return
 	if current_phase != Phase.MAIN or _game_over:
 		return
+	if players.size() != 2 or servers.size() != 2:
+		return
 
-	current_server().update_processing(delta)
+	# Os dois servidores processam em tempo real (também fora do próprio turno).
+	for server in servers:
+		server.update_processing(delta)
 
 	if network_mode:
 		_sync_accum += delta
@@ -68,6 +78,26 @@ func _sender_is_current_player() -> bool:
 		return true
 	var sender := multiplayer.get_remote_sender_id()
 	return peer_ids.size() == 2 and peer_ids[current_index] == sender
+
+
+## Limpa todo o estado de partida em rede (chamado na desconexão).
+func reset_network_state() -> void:
+	network_mode = false
+	peer_ids = []
+	players = []
+	servers = []
+	fields = [[null, null, null, null], [null, null, null, null]]
+	current_index = 0
+	current_phase = Phase.PACKET
+	turn = 1
+	_sync_accum = 0.0
+	_game_over = false
+
+
+func _is_valid_field_slot(player_index: int, slot_index: int) -> bool:
+	return player_index >= 0 and player_index < players.size() and player_index < servers.size() \
+		and player_index < fields.size() \
+		and slot_index >= 0 and slot_index < fields[player_index].size()
 
 
 func is_my_turn() -> bool:
@@ -104,6 +134,9 @@ func start_local_game(p1_name := "Jogador 1", p2_name := "Jogador 2", starting_h
 	_game_over = false
 
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	# Espera a cena nova entrar antes de emitir os sinais do primeiro turno
+	# (a troca de cena é deferred; sem isso ninguém está conectado ainda).
+	await get_tree().scene_changed
 	_start_turn()
 
 
@@ -136,6 +169,8 @@ func server_start_game() -> void:
 
 	var ids := NetworkManager.connected_peers.duplicate()
 	ids.erase(1)
+	if ids.is_empty():
+		return
 	var client_peer: int = ids[0]
 	peer_ids = [1, client_peer]
 
@@ -162,6 +197,7 @@ func server_start_game() -> void:
 	_broadcast_all_server_states()
 
 	get_tree().change_scene_to_file("res://scenes/game.tscn")
+	await get_tree().scene_changed
 	_start_turn()
 
 
@@ -337,6 +373,8 @@ func _perform_end_turn() -> void:
 
 
 func _perform_play_card(player_index: int, card_id: int, slot_index: int) -> void:
+	if not _is_valid_field_slot(player_index, slot_index):
+		return
 	var player := players[player_index]
 	var server := servers[player_index]
 	var card = CardDatabase.get_card(card_id)
@@ -366,6 +404,8 @@ func _perform_play_card(player_index: int, card_id: int, slot_index: int) -> voi
 
 
 func _perform_activate_card(player_index: int, slot_index: int) -> void:
+	if not _is_valid_field_slot(player_index, slot_index):
+		return
 	var card_id = fields[player_index][slot_index]
 	if card_id == null:
 		return
@@ -401,6 +441,8 @@ func _perform_activate_card(player_index: int, slot_index: int) -> void:
 
 
 func _perform_discard_card(player_index: int, slot_index: int) -> void:
+	if not _is_valid_field_slot(player_index, slot_index):
+		return
 	var card_id = fields[player_index][slot_index]
 	if card_id == null:
 		return
@@ -418,6 +460,9 @@ func _perform_discard_card(player_index: int, slot_index: int) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_card_played(player_index: int, card_id: int, slot_index: int) -> void:
+	if player_index < 0 or player_index >= fields.size() \
+			or slot_index < 0 or slot_index >= fields[player_index].size():
+		return
 	fields[player_index][slot_index] = card_id
 	card_played_on_field.emit(player_index, card_id, slot_index)
 
@@ -429,6 +474,9 @@ func _rpc_card_activated(player_index: int, slot_index: int) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_card_discarded(player_index: int, slot_index: int) -> void:
+	if player_index < 0 or player_index >= fields.size() \
+			or slot_index < 0 or slot_index >= fields[player_index].size():
+		return
 	fields[player_index][slot_index] = null
 	card_discarded_on_field.emit(player_index, slot_index)
 
@@ -460,7 +508,7 @@ func _rpc_hand_update(player_index: int, hand: Array) -> void:
 	var typed_hand: Array[int] = []
 	for c in hand:
 		typed_hand.append(int(c))
-	if player_index < players.size():
+	if player_index >= 0 and player_index < players.size():
 		players[player_index].hand = typed_hand
 	hand_updated.emit(player_index, typed_hand)
 
@@ -487,7 +535,7 @@ func _broadcast_all_server_states() -> void:
 
 @rpc("authority", "call_local", "unreliable_ordered")
 func _rpc_server_state(server_index: int, state: Dictionary) -> void:
-	if server_index < servers.size():
+	if server_index >= 0 and server_index < servers.size():
 		servers[server_index].apply_full_state(state)
 	server_state_updated.emit(server_index)
 

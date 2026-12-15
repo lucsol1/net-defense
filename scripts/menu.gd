@@ -17,5 +17,15 @@ func _on_help_pressed() -> void:
 	add_child(guide)
 
 
+func _on_credits_pressed() -> void:
+	var dialog = AcceptDialog.new()
+	dialog.title = "Créditos"
+	dialog.dialog_text = "NetDefense\n\nUm jogo de cartas sobre redes de computadores.\nDesenvolvido com a Godot Engine."
+	dialog.confirmed.connect(func(): dialog.queue_free())
+	dialog.canceled.connect(func(): dialog.queue_free())
+	add_child(dialog)
+	dialog.popup_centered()
+
+
 func _on_exiit_pressed() -> void:
 	get_tree().quit()

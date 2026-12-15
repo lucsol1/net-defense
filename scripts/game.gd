@@ -3,6 +3,14 @@ extends Node2D
 const CARD_SCENE = preload("res://scenes/card.tscn")
 const HELP_GUIDE = preload("res://scenes/help_guide.tscn")
 
+# Indicador de turno: nasce no topo da tela e desce até embaixo da mão do
+# jogador de baixo. A mão inferior (hand2) fica em y=880 e a carta tem
+# 240px de altura (sprite 160 x escala 1.5), então ela termina em y=1000;
+# o label para logo abaixo disso (1006 + 40 de altura = 1046 < 1080).
+const TURN_LABEL_START_TOP := 12.0
+const TURN_LABEL_FINAL_TOP := 1006.0
+const TURN_LABEL_HEIGHT := 40.0
+
 @onready var hud1: ServerHUD = $server1/ServerHud
 @onready var hud2: ServerHUD = $server2/ServerHud
 @onready var panel = $panel_transition
@@ -10,35 +18,48 @@ const HELP_GUIDE = preload("res://scenes/help_guide.tscn")
 @onready var pass_button = $pass_turn
 
 var turn_label: Label
+var _turn_label_tween: Tween
+# Último índice de turno já animado: sem isso a descida roda duas vezes no
+# começo da partida (o sinal turn_started e o _update do _ready disparam
+# para o mesmo turno, e o label voltaria ao topo no meio da descida).
+var _animated_turn_index := -1
 
 func _ready() -> void:
 	# Cria o indicador de turno
 	turn_label = Label.new()
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	turn_label.size = Vector2(500, 60)
-	# Anchor full width and center horizontally
-	turn_label.anchor_left = 0
-	turn_label.anchor_right = 1
-	turn_label.offset_left = 0
-	turn_label.offset_right = 0
-	turn_label.offset_top = 20
-	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	turn_label.add_theme_font_size_override("font_size", 34)
+	# Offsets absolutos (caixa de 1000px centrada em x=960): este Label é filho
+	# direto do Node2D raiz, então âncoras fracionárias não têm área de
+	# referência — offset absoluto funciona em qualquer versão.
+	turn_label.offset_left = 460
+	turn_label.offset_right = 1460
+	# Começa no topo (invisível); _animate_turn_label() desce até embaixo
+	# da mão do jogador de baixo toda vez que o turno muda.
+	turn_label.offset_top = TURN_LABEL_START_TOP
+	turn_label.offset_bottom = TURN_LABEL_START_TOP + TURN_LABEL_HEIGHT
+	turn_label.modulate.a = 0.0
+	# Acima das cartas das mãos/campo durante a descida (a tela de transição
+	# da mesa continua por cima: ela tem z_index 100 na cena).
+	turn_label.z_index = 10
+	turn_label.add_theme_font_size_override("font_size", 28)
 	add_child(turn_label)
 
-	# Botão de ajuda fixo no canto superior esquerdo
+	# Botão de ajuda fixo no canto superior direito, sozinho (sem Panel atrás:
+	# o painel de 140px com o botão de 120px dentro deixava o texto perdido
+	# num canto só). Sem emoji no texto: a fonte padrão não tem o glifo ❓,
+	# ele ocupava espaço invisível e empurrava o "Ajuda" para a direita,
+	# com um vãozão entre a borda do botão e a palavra.
 	var help_btn = Button.new()
-	help_btn.text = "❓ Ajuda"
+	help_btn.name = "HelpButton"
+	help_btn.text = "Ajuda"
 	help_btn.add_theme_font_size_override("font_size", 18)
-	help_btn.anchor_left = 1
-	help_btn.anchor_top = 0
-	help_btn.anchor_right = 1
-	help_btn.anchor_bottom = 0
-	help_btn.offset_left = -136.0
-	help_btn.offset_top = 16.0
-	help_btn.size = Vector2(120, 44)
 	help_btn.z_index = 50
+	# Canto superior direito em offsets absolutos (viewport 1920x1080; ver
+	# observação no turn_label sobre âncoras sob Node2D).
+	help_btn.offset_left = 1780.0
+	help_btn.offset_top = 10.0
+	help_btn.offset_right = 1900.0
+	help_btn.offset_bottom = 54.0
 	help_btn.pressed.connect(func():
 		var guide = HELP_GUIDE.instantiate()
 		get_tree().root.add_child(guide)
@@ -53,6 +74,7 @@ func _ready() -> void:
 	GameManager.hand_counts_updated.connect(_on_hand_counts_updated)
 	GameManager.turn_started.connect(_on_turn_started)
 	GameManager.game_over.connect(_on_game_over)
+	GameManager.packets_generated.connect(_on_packets_generated)
 
 	$field1.owner_id = 0
 	$field2.owner_id = 1
@@ -145,14 +167,22 @@ func _rebuild_hands() -> void:
 
 
 func _spawn_hand(player: Player, hand_node: Node2D, face_down: bool = false) -> void:
-	var spacing = 120
+	# Carta na mão ocupa 180px de largura (sprite 120x160 com escala 1.5 da
+	# cena) e 207px de colisão; espaçamento maior evita sobreposição/cliques
+	# simultâneos em cartas vizinhas.
+	var spacing = 210
 	var player_index = 0 if hand_node == $hand1 else 1
-	for i in player.hand.size():
+	# Os nós hand1/hand2 ficam no centro horizontal da tela (x=960 na cena);
+	# distribuímos as cartas simetricamente em volta desse centro, então a mão
+	# fica centralizada para qualquer quantidade de cartas (5, 4, 3...).
+	var count = player.hand.size()
+	var total_width = float(maxi(count - 1, 0) * spacing)
+	for i in count:
 		var card = CARD_SCENE.instantiate()
 		hand_node.add_child(card)
 		card.setup(player.hand[i], face_down)
 		card.owner_index = player_index
-		card.position = Vector2(i * spacing, 0)
+		card.position = Vector2(-total_width / 2.0 + i * spacing, 0)
 
 
 func _update_turn_status_label() -> void:
@@ -167,6 +197,30 @@ func _update_turn_status_label() -> void:
 	else:
 		turn_label.text = "Turno: " + GameManager.players[GameManager.current_index].player_name
 		turn_label.add_theme_color_override("font_color", Color.WHITE)
+	# Só desce de novo quando o turno muda de verdade; no início da partida
+	# esta função é chamada duas vezes para o mesmo turno (sinal
+	# turn_started + chamada explícita no _ready) e a descida reiniciaria.
+	if GameManager.current_index != _animated_turn_index:
+		_animated_turn_index = GameManager.current_index
+		_animate_turn_label()
+
+
+# Desce o indicador de turno do topo da tela até embaixo da mão do jogador
+# de baixo, com fade-in rápido no começo da descida. A travessia é a tela
+# quase inteira (~1000px), então a duração é maior que numa descida curta.
+func _animate_turn_label() -> void:
+	if _turn_label_tween != null and _turn_label_tween.is_valid():
+		_turn_label_tween.kill()
+	turn_label.offset_top = TURN_LABEL_START_TOP
+	turn_label.offset_bottom = TURN_LABEL_START_TOP + TURN_LABEL_HEIGHT
+	turn_label.modulate.a = 0.0
+	_turn_label_tween = create_tween()
+	_turn_label_tween.set_parallel(true)
+	_turn_label_tween.tween_property(turn_label, "offset_top", TURN_LABEL_FINAL_TOP, 1.2) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_turn_label_tween.tween_property(turn_label, "offset_bottom", TURN_LABEL_FINAL_TOP + TURN_LABEL_HEIGHT, 1.2) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_turn_label_tween.tween_property(turn_label, "modulate:a", 1.0, 0.25)
 
 
 # =========================
@@ -207,6 +261,8 @@ func _on_hand_counts_updated(counts: Array) -> void:
 	if not GameManager.network_mode:
 		return
 	var local_index = GameManager.peer_ids.find(multiplayer.get_unique_id())
+	if local_index < 0 or local_index > 1 or counts.size() < 2:
+		return
 	var opp_index = 1 - local_index
 	var opp_hand_node = $hand1 if opp_index == 0 else $hand2
 	for child in opp_hand_node.get_children():
@@ -268,8 +324,21 @@ func _get_card_at_slot(player_index: int, slot_index: int) -> Card:
 	return null
 
 
+func _on_packets_generated(player_index: int, packets: Array[Packet]) -> void:
+	# No host/local o ServerHUD já emite a partícula via packet_added;
+	# no cliente os pacotes chegam só por este sinal, então ele dispara aqui.
+	if not GameManager.network_mode or multiplayer.is_server():
+		return
+	var hud = hud1 if player_index == 0 else hud2
+	for packet in packets:
+		hud._spawn_particle(packet)
+
+
 func _on_game_over(winner_index: int) -> void:
 	var end_panel = ColorRect.new()
+	# A árvore é pausada no fim de jogo: sem ALWAYS o botão não recebe clique
+	# (os filhos herdam o modo do painel).
+	end_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	end_panel.color = Color(0.05, 0.05, 0.1, 0.85)
 	end_panel.size = Vector2(1920, 1080)
 	add_child(end_panel)

@@ -12,8 +12,11 @@ func _ready() -> void:
 	_create_slots(4)
 
 func _create_slots(count: int) -> void:
-	var total_width = (SLOT_WIDTH + SPACING) * count
-	var start_x = -total_width / 2.0
+	# Largura total incluindo só os espaçamentos entre slots; o centro do
+	# primeiro slot fica em -total/2 + SLOT_WIDTH/2, então o grupo inteiro
+	# fica simétrico em volta da posição do field (x=960 na cena).
+	var total_width = SLOT_WIDTH * count + SPACING * (count - 1)
+	var start_x = -total_width / 2.0 + SLOT_WIDTH / 2.0
 	for i in count:
 		var slot = Area2D.new()
 		slot.add_to_group("play_area")

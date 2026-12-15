@@ -1,6 +1,8 @@
 [gd_scene load_steps=2 format=3 uid="uid://help_guide_scene"]
 
 [ext_resource type="Script" path="res://scripts/help_guide.gd" id="1_help"]
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat-regular.otf" id="2_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat-bold.otf" id="3_font_bold"]
 
 [node name="HelpGuide" type="Control"]
 layout_mode = 3
@@ -40,6 +42,7 @@ theme_override_constants/separation = 12
 
 [node name="title_label" type="Label" parent="Panel/VBox"]
 layout_mode = 2
+theme_override_fonts/font = ExtResource("3_font_bold")
 theme_override_font_sizes/font_size = 26
 text = "Título"
 horizontal_alignment = 1
@@ -55,8 +58,10 @@ size_flags_vertical = 3
 [node name="content_label" type="Label" parent="Panel/VBox/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 16
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 18
 text = "Conteúdo"
+horizontal_alignment = 0
 autowrap_mode = 2
 
 [node name="HSeparator2" type="HSeparator" parent="Panel/VBox"]
@@ -69,21 +74,25 @@ alignment = 1
 [node name="prev_button" type="Button" parent="Panel/VBox/nav"]
 layout_mode = 2
 text = "◀  Anterior"
+theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 16
 
 [node name="page_label" type="Label" parent="Panel/VBox/nav"]
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 16
-text = "1 / 7"
+text = "1 / 5"
 horizontal_alignment = 1
 
 [node name="next_button" type="Button" parent="Panel/VBox/nav"]
 layout_mode = 2
 text = "Próximo  ▶"
+theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 16
 
 [node name="close_button" type="Button" parent="Panel/VBox"]
 layout_mode = 2
+theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 18
 text = "✕  Fechar"

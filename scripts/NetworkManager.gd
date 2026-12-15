@@ -47,6 +47,7 @@ func disconnect_game() -> void:
 		peer.close()
 	multiplayer.multiplayer_peer = null
 	connected_peers.clear()
+	GameManager.reset_network_state()
 
 
 func _on_peer_connected(id: int) -> void:
@@ -61,6 +62,16 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	connected_peers.erase(id)
 	player_list_changed.emit()
+	# Se estávamos numa partida, o outro jogador saiu: encerra e volta ao menu.
+	if GameManager.network_mode and _current_scene_is_game():
+		GameManager.reset_network_state()
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")
+
+
+func _current_scene_is_game() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.scene_file_path == "res://scenes/game.tscn"
 
 
 func _on_connected_ok() -> void:
@@ -73,3 +84,9 @@ func _on_connected_fail() -> void:
 
 func _on_server_disconnected() -> void:
 	server_disconnected.emit()
+	# Cliente caiu fora da partida: limpa o estado de rede (senão o
+	# GameManager continua tentando usar um peer inativo) e sai do jogo.
+	if GameManager.network_mode and _current_scene_is_game():
+		GameManager.reset_network_state()
+		get_tree().paused = false
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")

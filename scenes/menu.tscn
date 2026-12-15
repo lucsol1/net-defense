@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c8xj2ol1knx5k" path="res://scripts/menu.gd" id="1_vjb58"]
 [ext_resource type="Texture2D" uid="uid://bbc4fh7c7ykkm" path="res://assets/background.png" id="1_yqeox"]
+[ext_resource type="Texture2D" uid="uid://c6h3k2thri7k1" path="res://assets/title.png" id="2_title"]
 
 [sub_resource type="Theme" id="Theme_yqeox"]
 
@@ -73,7 +74,7 @@ text = "Creditos"
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 26
-text = "❓ Como Jogar"
+text = "Como Jogar"
 
 [node name="exiit" type="Button" parent="buttons" unique_id=650556311]
 layout_mode = 2
@@ -88,26 +89,14 @@ anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -575.5
 offset_right = 575.5
-offset_bottom = 98.0
+offset_bottom = 340.0
 grow_horizontal = 2
-
-[node name="Label" type="Label" parent="TextureRect" unique_id=327222254]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 0.77000004
-anchor_right = 0.5
-anchor_bottom = 0.77000004
-offset_left = -161.0
-offset_top = -6.4600067
-offset_right = 158.0
-offset_bottom = 70.53999
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 56
-text = "NetDefense"
+texture = ExtResource("2_title")
+expand_mode = 1
+stretch_mode = 6
 
 [connection signal="pressed" from="buttons/search_game" to="." method="_on_search_game_pressed"]
 [connection signal="pressed" from="buttons/view_cards" to="." method="_on_view_cards_pressed"]
 [connection signal="pressed" from="buttons/help" to="." method="_on_help_pressed"]
+[connection signal="pressed" from="buttons/credits" to="." method="_on_credits_pressed"]
 [connection signal="pressed" from="buttons/exiit" to="." method="_on_exiit_pressed"]

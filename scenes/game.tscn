@@ -24,38 +24,41 @@ texture = ExtResource("2_iywne")
 stretch_mode = 6
 
 [node name="hand1" type="Node2D" parent="." unique_id=2055721833]
-position = Vector2(260, 140)
+position = Vector2(960, 140)
 
 [node name="hand2" type="Node2D" parent="." unique_id=1084524473]
-position = Vector2(260, 880)
+position = Vector2(960, 880)
 
 [node name="pass_turn" type="Button" parent="." unique_id=1470517049]
 layout_mode = 1
-anchor_left = 0.8
-anchor_top = 0.45
-anchor_right = 0.95
-anchor_bottom = 0.5
-size_flags_horizontal = 4
-size_flags_vertical = 4
+offset_left = 810.0
+offset_top = 480.0
+offset_right = 1110.0
+offset_bottom = 550.0
 text = "Passar Turno"
 
 [node name="panel_transition" type="ColorRect" parent="." unique_id=1980447913]
-offset_right = 40.0
-offset_bottom = 40.0
+z_index = 100
+offset_right = 1920.0
+offset_bottom = 1080.0
+color = Color(0.05, 0.05, 0.1, 0.92)
 
 [node name="label" type="Label" parent="panel_transition" unique_id=186822378]
 layout_mode = 0
-offset_left = 870.0
-offset_right = 1100.0
-offset_bottom = 23.0
+offset_left = 560.0
+offset_top = 460.0
+offset_right = 1360.0
+offset_bottom = 540.0
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
 text = "Passe o controle para Jogador"
 
 [node name="pass_ready" type="Button" parent="panel_transition" unique_id=1490085801]
 layout_mode = 0
-offset_left = 926.0
-offset_top = 62.0
-offset_right = 1034.0
-offset_bottom = 93.0
+offset_left = 860.0
+offset_top = 560.0
+offset_right = 1060.0
+offset_bottom = 620.0
 text = "Estou Pronto"
 
 [node name="field1" parent="." unique_id=1215320527 instance=ExtResource("2_yqjtg")]
@@ -65,14 +68,14 @@ position = Vector2(960, 370)
 position = Vector2(960, 650)
 
 [node name="server1" type="Sprite2D" parent="." unique_id=1798836004]
-position = Vector2(1345, 330)
+position = Vector2(1720, 120)
 scale = Vector2(0.19812076, 0.25993824)
 texture = ExtResource("3_lnu2h")
 
 [node name="ServerHud" parent="server1" unique_id=294580037 instance=ExtResource("4_lbhrr")]
 
 [node name="server2" type="Sprite2D" parent="." unique_id=611899607]
-position = Vector2(1345, 680)
+position = Vector2(1720, 700)
 scale = Vector2(0.21928097, 0.25818756)
 texture = ExtResource("3_lnu2h")
 

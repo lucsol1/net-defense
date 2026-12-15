@@ -3,15 +3,30 @@ class_name ServerHUD
 
 @export var server: Server :
 	set(value):
+		# Desconecta do servidor anterior para não duplicar conexões/textos.
+		if server and server != value:
+			if server.packet_added.is_connected(_on_packet_added):
+				server.packet_added.disconnect(_on_packet_added)
+			if server.server_damaged.is_connected(_on_server_damaged):
+				server.server_damaged.disconnect(_on_server_damaged)
+			if server.throughput_gained.is_connected(_on_throughput_gained):
+				server.throughput_gained.disconnect(_on_throughput_gained)
 		server = value
 		if server:
-			server.packet_added.connect(_on_packet_added)
-			server.server_damaged.connect(func(amount):
-				_spawn_text("-%d HP" % amount, Color(1.0, 0.2, 0.2))
-			)
-			server.throughput_gained.connect(func(amount):
-				_spawn_text("+%d PP" % amount, Color(0.2, 1.0, 0.5))
-			)
+			if not server.packet_added.is_connected(_on_packet_added):
+				server.packet_added.connect(_on_packet_added)
+			if not server.server_damaged.is_connected(_on_server_damaged):
+				server.server_damaged.connect(_on_server_damaged)
+			if not server.throughput_gained.is_connected(_on_throughput_gained):
+				server.throughput_gained.connect(_on_throughput_gained)
+
+
+func _on_server_damaged(amount: int) -> void:
+	_spawn_text("-%d HP" % amount, Color(1.0, 0.2, 0.2))
+
+
+func _on_throughput_gained(amount: int) -> void:
+	_spawn_text("+%d PP" % amount, Color(0.2, 1.0, 0.5))
 
 @export var spawn_radius: float = 200.0
 
@@ -85,16 +100,15 @@ func _draw() -> void:
 		Color(0.2, 1.0, 0.5), Color(0.05, 0.25, 0.1),
 		"Processados: %d" % status["processed_packets"])
 
+	_draw_bar(origin + Vector2(0, row * 3),
+		min(float(status["firewall"]) / 5.0, 1.0),
+		Color(1.0, 0.85, 0.1), Color(0.25, 0.2, 0.0),
+		"Firewall: %d" % status["firewall"])
+
 	_draw_bar(origin + Vector2(0, row * 4),
 		min(float(status["processing_power"]) / 10.0, 1.0),
 		Color(1.0, 0.85, 0.1), Color(0.25, 0.2, 0.0),
 		"Capacidade: %d" % status["processing_power"])
-
-	if status["firewall"] > 0:
-		_draw_bar(origin + Vector2(0, row * 3),
-			min(float(status["firewall"]) / 5.0, 1.0),
-			Color(1.0, 0.85, 0.1), Color(0.25, 0.2, 0.0),
-			"Firewall: %d" % status["firewall"])
 
 	_draw_buffer_slots(status)
 
@@ -121,7 +135,8 @@ func _draw_buffer_slots(status: Dictionary) -> void:
 	var slot_h    = 130.0
 	var gap       = 16.0
 	var total_w   = max_slots * (slot_w + gap) - gap
-	var start     = Vector2(-total_w / 2, BAR_OFFSET_Y + (BAR_HEIGHT + 24) * 3 + 40)
+	# Slots ficam abaixo da última barra (PP, linha 4) para não sobrepor nada.
+	var start     = Vector2(-total_w / 2, BAR_OFFSET_Y + (BAR_HEIGHT + 24) * 5 + 16)
 
 	for i in max_slots:
 		var pos = start + Vector2(i * (slot_w + gap), 0)
@@ -147,16 +162,16 @@ func _draw_buffer_slots(status: Dictionary) -> void:
 
 			draw_string(
 				ThemeDB.fallback_font,
-				pos + Vector2(slot_w / 2 - 28, slot_h / 2 + 14),
+				pos + Vector2(slot_w / 2 - 40, slot_h / 2 + 16),
 				TYPE_LABELS.get(pkt.type, "???"),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 38, Color.WHITE
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 44, Color.WHITE
 			)
 
 			draw_string(
 				ThemeDB.fallback_font,
-				pos + Vector2(4, 26),
+				pos + Vector2(4, 30),
 				"%.1fs" % pkt.remaining_time,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 1, 1, 0.7)
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 1, 1, 0.7)
 			)
 
 			if pkt.is_malicious:

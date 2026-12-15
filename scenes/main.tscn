@@ -1,5 +1,0 @@
-[gd_scene format=3 uid="uid://b2vg28382nep6"]
-
-[node name="Main" type="Node2D"]
-
-[node name="Game" type="Node" parent="."]

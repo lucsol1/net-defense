@@ -42,6 +42,25 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 func _on_area_input(_viewport, event, _shape_idx) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.pressed:
+			# Verifica se é uma carta no campo ou na mão
+			if in_field:
+				# Só o dono da carta no seu turno pode ver detalhes
+				if GameManager.network_mode:
+					var local_index = GameManager.peer_ids.find(multiplayer.get_unique_id())
+					if owner_index != local_index or not GameManager.is_my_turn():
+						return
+				else:
+					if owner_index != GameManager.current_index:
+						return
+			else:
+				if face_down:
+					return
+			_show_details()
+		else:
+			_hide_details()
+	
 	if in_field:
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -59,11 +78,6 @@ func _on_area_input(_viewport, event, _shape_idx) -> void:
 			z_index = 0
 			if not face_down:
 				_check_drop()
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		if event.pressed:
-			_show_details()
-		else:
-			_hide_details()
 
 func _show_field_menu() -> void:
 	var existing = get_node_or_null("/root/FieldMenu")
@@ -96,6 +110,8 @@ func _show_field_menu() -> void:
 func _show_details() -> void:
 	if face_down:
 		return
+	if preview and is_instance_valid(preview):
+		return
 	preview = duplicate()
 	get_tree().root.add_child(preview)
 	preview.scale = Vector2(3, 3)
@@ -103,18 +119,30 @@ func _show_details() -> void:
 	preview.z_index = 200
 
 func _hide_details() -> void:
-	if preview:
+	if preview and is_instance_valid(preview):
 		preview.queue_free()
-		preview = null
+	preview = null
 
 func _process(_delta: float) -> void:
 	if dragging and not in_field and not face_down:
 		global_position = get_global_mouse_position()
 
+# Normaliza o sprite para 120x160 (local), como as faces para cima já são.
+# Sem isso o verso mantém a escala da cena e a carta virada para baixo fica
+# maior (189x281px globais contra 180x240px), esticando a mão para baixo.
+func _normalize_sprite_scale() -> void:
+	if card_image.texture:
+		card_image.scale = Vector2(
+			120.0 / card_image.texture.get_size().x,
+			160.0 / card_image.texture.get_size().y
+		)
+
+
 func flip(_face_down: bool) -> void:
 	face_down = _face_down
 	if face_down:
 		card_image.texture = back_texture
+		_normalize_sprite_scale()
 	else:
 		var data = CardDatabase.get_card(card_id)
 		if data.get("sprite", "") != "":
@@ -129,6 +157,7 @@ func setup(_card_id: int, _face_down: bool = false) -> void:
 	face_down = _face_down
 	if face_down:
 		card_image.texture = back_texture
+		_normalize_sprite_scale()
 		return
 	var data = CardDatabase.get_card(card_id)
 	if data.get("sprite", "") != "":
